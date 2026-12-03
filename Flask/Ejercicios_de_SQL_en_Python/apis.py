@@ -6,7 +6,6 @@ from flask import Flask, request
 
 app = Flask(__name__)
 
-
 db_manager = PgManager(
     db_manager="postgres",
     user="postgres",
@@ -31,13 +30,14 @@ def post_user():
         if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
             return {"error": f"{field} is required"}, 400
 
-        
     valid_status = ["Active", "Inactive", "In debt"]
     if request_body["status"] not in valid_status:
         return {"error": "Invalid Status"}, 400
     
-    users_repo.create_users(request_body["name"],request_body["email"],request_body["username"],request_body["password"],request_body["birth_of_date"],request_body["status"])
+    result = users_repo.create_users(request_body["name"],request_body["email"],request_body["username"],request_body["password"],request_body["birth_of_date"],request_body["status"])
 
+    if not result:
+        return {"error": "Could not create user"}, 500
     return {"data": request_body}, 201
 
 @app.route("/cars", methods=["POST"])
@@ -51,13 +51,14 @@ def post_car():
         if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
             return {"error": f"{field} is required"}, 400
 
-        
-    valid_status = ["Available", "Rented"]
+    valid_status = ["Available", "Rented", "Unavailable"]
     if request_body["status"] not in valid_status:
         return {"error": "Invalid Status"}, 400
     
-    car_repo.create_car(request_body["brand"],request_body["model"],request_body["year"],request_body["status"])
+    result = car_repo.create_car(request_body["brand"],request_body["model"],request_body["year"],request_body["status"])
 
+    if not result:
+        return {"error": "Could not create car"}, 500
     return {"data": request_body}, 201
 
 @app.route("/rentals", methods=["POST"])
@@ -71,20 +72,21 @@ def post_rental():
         if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
             return {"error": f"{field} is required"}, 400
 
-        
     valid_status = ["Active", "Returned", "Completed"]
     if request_body["status"] not in valid_status:
         return {"error": "Invalid Status"}, 400
     
-    rental_repo.create_rental_record(request_body["id_car"],request_body["id_user"],request_body["status"])
+    result = rental_repo.create_rental_record(request_body["id_car"],request_body["id_user"],request_body["status"])
 
+    if not result:
+        return {"error": "Could not create rental"}, 500
     return {"data": request_body}, 201
 
 
 #---------------------------parte 2
 @app.route("/cars/<car_id>", methods=["PATCH"])
 def patch_car(car_id):
-    cars = car_repo.get_all_cars()
+    cars = car_repo.get_cars_by_column()
     request_body = request.get_json()
     if not isinstance(request_body, dict):
         return {"error": "Invalid JSON body"}, 400
@@ -96,7 +98,7 @@ def patch_car(car_id):
                 if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
                     return {"error": f"{field} is required"}, 400
 
-            valid_status = ["Available", "Rented"]
+            valid_status = ["Available", "Rented", "Unavailable"]
             if request_body["status"] not in valid_status:
                 return {"error": "Invalid Status"}, 400
             
@@ -128,13 +130,13 @@ def patch_user(user_id):
 
 @app.route("/rentals/<rental_id>", methods=["PATCH"])
 def patch_rentals(rental_id):
-    users = users_repo.get_all_users()
+    rentals = rental_repo.get_rentals_by_column()
     request_body = request.get_json()
     if not isinstance(request_body, dict):
         return {"error": "Invalid JSON body"}, 400
 
-    for user in users:
-        if str(user["id"]) == str(rental_id):
+    for rental in rentals:
+        if str(rental["id"]) == str(rental_id):
             required_fields = ["status"]
             for field in required_fields:
                 if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
@@ -151,42 +153,52 @@ def patch_rentals(rental_id):
 #--------------- parte 3
 @app.route("/users", methods=["GET"])
 def get_users():
-    users = users_repo.get_all_users()
-    filters = request.args
+    column_filter = request.args.get("column")
+    value_filter = request.args.get("value")
 
-    filtered_users = users
+    allowed_columns = ["id","name","email","username","birth_of_date","status"]
+    if column_filter is not None and column_filter not in allowed_columns:
+        return {"error": "Incorrect Column"}, 400
+    if column_filter is not None and value_filter is None:
+        return {"error": "Missing filter value"}, 400
 
-    for column, value in filters.items():
-        filtered_users = list(filter(lambda user: str(user[column]).lower() == value.lower(),filtered_users)
-        )
-
-    return {"data": filtered_users}, 200
+    users = users_repo.get_users_by_column(column_filter, value_filter)
+    if users is False:
+        return {"error": "Error getting users"}, 500
+    return {"data": users}, 200
 
 
 @app.route("/cars", methods=["GET"])
 def get_cars():
-    cars = car_repo.get_all_cars()
-    filters = request.args
+    column_filter = request.args.get("column")
+    value_filter = request.args.get("value")
 
-    filtered_cars = cars
+    allowed_columns = ["id","brand","model","year","status"]
+    if column_filter is not None and column_filter not in allowed_columns:
+        return {"error": "Incorrect Column"}, 400
+    if column_filter is not None and value_filter is None:
+        return {"error": "Missing filter value"}, 400
 
-    for column, value in filters.items():
-        filtered_cars = list(filter(lambda car: str(car[column]).lower() == value.lower(),filtered_cars)
-        )
-
-    return {"data": filtered_cars}, 200
+    cars = car_repo.get_cars_by_column(column_filter, value_filter)
+    if cars is False:
+        return {"error": "Error getting Car"}, 500
+    return {"data": cars}, 200
 
 @app.route("/rentals", methods=["GET"])
 def get_rentals():
-    rentals = rental_repo.get_all_rentals()
-    filters = request.args
+    column_filter = request.args.get("column")
+    value_filter = request.args.get("value")
 
-    filtered_rentals = rentals
+    allowed_columns = ["id","id_car","id_user","rental_date","status"]
+    if column_filter is not None and column_filter not in allowed_columns:
+        return {"error": "Incorrect Column"}, 400
+    if column_filter is not None and value_filter is None:
+        return {"error": "Missing filter value"}, 400
 
-    for column, value in filters.items():
-        filtered_rentals = list(filter(lambda rental: str(rental[column]).lower() == value.lower(),filtered_rentals))
-
-    return {"data": filtered_rentals}, 200
+    rentals = rental_repo.get_rentals_by_column(column_filter, value_filter)
+    if rentals is False:
+        return {"error": "Error getting rentals"}, 500
+    return {"data": rentals}, 200
 
 if __name__ == "__main__":
     app.run(host="localhost", debug=True)

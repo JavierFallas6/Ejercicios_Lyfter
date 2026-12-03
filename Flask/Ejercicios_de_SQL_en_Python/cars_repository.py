@@ -26,19 +26,6 @@ class CarsRepository:
             "status": car_record[4],
         }            
 
-
-    def get_all_cars(self):
-        try:
-            results = self.db_manager.execute_query("SELECT id, brand, model, year, " \
-            "status FROM lyfter_car_rental.cars;")
-
-            formatted_results = [self._format_output(car) for car in results]
-            return formatted_results
-
-        except Exception as error: 
-            print("Error getting cars from the database:" ,error)
-            return False
-
     def update_car(self, _id,status):
         try:
             self.db_manager.execute_query("UPDATE lyfter_car_rental.cars SET status = %s  WHERE id = %s;" ,
@@ -50,3 +37,18 @@ class CarsRepository:
         except Exception as error: 
             print("Error updating car:" ,error)
             return False        
+
+    def get_cars_by_column(self, column_filter=None, _value=None):
+        try:
+
+            if column_filter is not None and _value is not None:
+                results = self.db_manager.execute_query(f"SELECT id, brand, model, year, status FROM lyfter_car_rental.cars WHERE {column_filter} = %s;" ,(_value,))
+            else:
+                results = self.db_manager.execute_query("SELECT id, brand, model, year, status FROM lyfter_car_rental.cars;")
+
+            formatted_results = [self._format_output(car) for car in results]
+            return formatted_results
+
+        except Exception as error: 
+            print("Error getting Cars from the database:" ,error)
+            return False

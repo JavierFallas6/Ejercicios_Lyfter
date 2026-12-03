@@ -1,5 +1,16 @@
 SET search_path TO lyfter_car_rental;
 
+CREATE TABLE users (
+	id SERIAL NOT NULL PRIMARY KEY,
+	name VARCHAR(30) NOT NULL, 
+	email VARCHAR(45) NOT NULL UNIQUE, 
+	username VARCHAR(20) UNIQUE, 
+	password VARCHAR(12) UNIQUE, 
+	birth_of_date DATE, 
+	status VARCHAR(20) NOT NULL DEFAULT 'Active' CHECK (status IN ('Active', 'Inactive', 'In debt'))
+);
+
+
 INSERT INTO users (name, email, username, password, birth_of_date, status)
 VALUES
 ('Carlos Ramirez', 'carlos.ramirez@gmail.com', 'carlosr', 'Car12345', '1995-03-15', 'Active'),

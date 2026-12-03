@@ -27,18 +27,6 @@ class UserRepository:
             "status": user_record[6],
         }            
 
-    def get_all_users(self):
-        try:
-            results = self.db_manager.execute_query("SELECT id, name, email, username, " \
-            "password, birth_of_date, status FROM lyfter_car_rental.users;")
-
-            formatted_results = [self._format_user(user) for user in results]
-            return formatted_results
-
-        except Exception as error: 
-            print("Error getting a user from the database:" ,error)
-            return False
-
     def update_user(self, _id, status):
         try:
             self.db_manager.execute_query("UPDATE lyfter_car_rental.users SET status = %s  WHERE id = %s;" ,
@@ -50,3 +38,19 @@ class UserRepository:
         except Exception as error: 
             print("Error updating user:" ,error)
             return False        
+
+    def get_users_by_column(self, column_filter=None, _value=None):
+        try:
+            if column_filter is not None and _value is not None:
+                results = self.db_manager.execute_query(f"SELECT id, name, email, username, password, birth_of_date,status FROM lyfter_car_rental.users WHERE {column_filter} = %s;" ,(_value,))
+
+            else:
+                results = self.db_manager.execute_query("SELECT id, name, email, username, " \
+                "password, birth_of_date, status FROM lyfter_car_rental.users;")
+
+            formatted_results = [self._format_user(user) for user in results]
+            return formatted_results
+
+        except Exception as error: 
+            print("Error getting a user from the database:" ,error)
+            return False
