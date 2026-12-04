@@ -9,7 +9,6 @@ class UserRepository:
             "username, password, birth_of_date, status) VALUES (%s,%s,%s,%s,%s,%s)",
                 *(name, email, username, password, birth_of_date, status),)
 
-            print("User(s) added")
             return True
 
         except Exception as error: 
@@ -32,7 +31,6 @@ class UserRepository:
             self.db_manager.execute_query("UPDATE lyfter_car_rental.users SET status = %s  WHERE id = %s;" ,
                 *(status,_id))
 
-            print("User updated successfully")
             return True
 
         except Exception as error: 

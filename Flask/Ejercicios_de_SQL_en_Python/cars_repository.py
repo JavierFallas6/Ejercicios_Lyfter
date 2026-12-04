@@ -9,7 +9,6 @@ class CarsRepository:
             "year,status) VALUES (%s,%s,%s,%s)",
                 *(brand, model, year,status),)
 
-            print("Car(s) added")
             return True
 
         except Exception as error: 
@@ -31,7 +30,6 @@ class CarsRepository:
             self.db_manager.execute_query("UPDATE lyfter_car_rental.cars SET status = %s  WHERE id = %s;" ,
                 *(status,_id))
 
-            print("Car updated successfully")
             return True
 
         except Exception as error: 

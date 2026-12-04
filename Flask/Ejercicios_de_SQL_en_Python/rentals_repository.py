@@ -20,7 +20,6 @@ class RentalsRepository:
             (id_car)
             ) 
 
-            print("Record added")
             return True
 
         except Exception as error: 
@@ -42,7 +41,6 @@ class RentalsRepository:
             "WHERE id = %s AND status = 'Active';",(_id))
 
             if not rental:
-                print("Already completed or returned")
                 return False
             id_car = rental[0]
             
@@ -52,7 +50,6 @@ class RentalsRepository:
             if status in ["Returned", "Completed"]:
                 self.db_manager.execute_query("UPDATE lyfter_car_rental.cars SET status = 'Available'  WHERE id = %s;" ,(id_car))
 
-            print("Rental record updated successfully")
             return True
 
         except Exception as error: 

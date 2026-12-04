@@ -108,7 +108,7 @@ def patch_car(car_id):
 
 @app.route("/users/<user_id>", methods=["PATCH"])
 def patch_user(user_id):
-    users = users_repo.get_all_users()
+    users = users_repo.get_users_by_column()
     request_body = request.get_json()
     if not isinstance(request_body, dict):
         return {"error": "Invalid JSON body"}, 400
@@ -146,9 +146,12 @@ def patch_rentals(rental_id):
             if request_body["status"] not in valid_status:
                 return {"error": "Invalid Status"}, 400
             
-            rental_repo.update_rentals(rental_id, request_body["status"])
+            result = rental_repo.update_rentals(rental_id, request_body["status"])
+            if not result:
+                    return {"error": "Could not update rental"}, 400
+
             return {"message": "rental status updated"}, 200
-    return {"error": "User not found"}, 404
+    return {"error": "rental not found"}, 404
 
 #--------------- parte 3
 @app.route("/users", methods=["GET"])
