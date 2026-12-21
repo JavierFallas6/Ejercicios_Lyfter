@@ -6,11 +6,15 @@ class User:
         self.engine = engine
 
     def insert_user(self, fullname,username,password, role):
-        stmt = user_table.insert().values(fullname = fullname, username = username, password = password, role = role).returning(user_table.c.id)
-        with self.engine.connect() as conn:
-            result = conn.execute(stmt)
-            conn.commit()
-        return result.first()
+        try:
+            stmt = user_table.insert().values(fullname = fullname, username = username, password = password, role = role).returning(user_table.c.id)
+            with self.engine.connect() as conn:
+                result = conn.execute(stmt)
+                conn.commit()
+            return True
+        except Exception as error:
+            print("Error inserting a user into the database: ", error)
+            return False        
 
     def get_by_credentials(self, username, password):
         stmt = select(user_table).where(
@@ -59,5 +63,8 @@ class User:
             result = conn.execute(stmt)
             users = result.fetchall()
 
+            if not users:
+                return False
+            
             formatted_results = [self._format_output(user) for user in users]
             return formatted_results

@@ -6,10 +6,15 @@ class Products:
         self.engine = engine
 
     def insert_product(self, name, price, entry_date,stock):
-        stmt = products_table.insert().values(name = name, price = price, entry_date = entry_date, stock =stock)
-        with self.engine.connect() as conn:
-            result = conn.execute(stmt)
-            conn.commit()
+        try:    
+            stmt = products_table.insert().values(name = name, price = price, entry_date = entry_date, stock =stock)
+            with self.engine.connect() as conn:
+                result = conn.execute(stmt)
+                conn.commit()
+                return True
+        except Exception as error:
+            print("Error inserting a product into the database: ", error)
+            return False        
 
     def update_product(self, id, name, price, entry_date,stock):
         stmt = (update(products_table).where(products_table.c.id == id).values(name = name, price = price, entry_date = entry_date, stock =stock))
@@ -44,7 +49,9 @@ class Products:
         with self.engine.connect() as conn:
             result = conn.execute(stmt)
             products = result.fetchall()
-            
+
+            if not products:
+                return False
 
             formatted_results = [self._format_output(product) for product in products]
             return formatted_results    

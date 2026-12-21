@@ -1,8 +1,8 @@
 from functools import wraps
-from flask import request, jsonify
-import jwt_manager
+from flask import request, jsonify, g
 
-def authorization_required(allowed_roles):
+
+def authorization_required(jwt_manager, allowed_roles):
 
     def decorator(func):
 
@@ -25,6 +25,9 @@ def authorization_required(allowed_roles):
 
             if user_role not in allowed_roles:
                 return jsonify(error="Access denied"), 403
+            
+            g.id = decoded.get("id")
+            g.role = user_role
 
             return func(*args, **kwargs)
 

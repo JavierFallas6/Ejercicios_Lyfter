@@ -88,5 +88,8 @@ class ProductsPerInvoices:
             result = conn.execute(stmt)
             products_per_invoices = result.fetchall()
 
+            if not products_per_invoices:
+                return False
+            
             formatted_results = [self._format_output(product_invoice) for product_invoice in products_per_invoices]
             return formatted_results    

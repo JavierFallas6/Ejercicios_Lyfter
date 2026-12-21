@@ -3,8 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 
 class JWTManager:
-    def __init__(self, secret, algorithm, access_expiration, refresh_expiration):
-        self.secret = secret
+    def __init__(self, private_key,public_key, algorithm, access_expiration, refresh_expiration):
+        self.private_key = private_key
+        self.public_key = public_key
         self.algorithm = algorithm
         self.access_expiration = access_expiration
         self.refresh_expiration = refresh_expiration
@@ -15,14 +16,14 @@ class JWTManager:
             "exp": datetime.now(timezone.utc) + timedelta(seconds=expires_in),
         }
         try:
-            return jwt.encode(payload, self.secret, algorithm=self.algorithm)
+            return jwt.encode(payload, self.private_key, algorithm=self.algorithm)
         except (jwt.PyJWTError, TypeError) as error:
             print(f"Error generando el token: {error}")
             return None
 
     def decode(self, token):
         try:
-            return jwt.decode(token, self.secret, algorithms=[self.algorithm])
+            return jwt.decode(token, self.public_key, algorithms=[self.algorithm])
         except jwt.PyJWTError as error:
             print(f"Token inválido: {error}")
             return None
