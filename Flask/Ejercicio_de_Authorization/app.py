@@ -1,7 +1,7 @@
 
 from flask import Flask, request, jsonify, g
 import cryptography
-from generate_keys import private_key, public_key
+from load_keys import load_private_key, load_public_key
 
 from user_repo import User
 from products_repo import Products
@@ -16,6 +16,10 @@ ACCESS_TOKEN_EXPIRATION = 60 * 15
 REFRESH_TOKEN_EXPIRATION = 60 * 60 * 24 * 7
 
 app = Flask("fruit-store")
+
+
+private_key = load_private_key()
+public_key = load_public_key()
 
 jwt_manager = JWTManager(
     private_key=private_key,
@@ -102,6 +106,12 @@ def refresh():
 
     return jsonify(access_token=access_token,refresh_token=new_refresh_token), 200
 
+
+
+
+
+
+
 #products
 
 @app.route("/products", methods=["POST"])
@@ -142,7 +152,7 @@ def patch_product(products_id):
     return {"error": "product not found"}, 404
 
 @app.route("/products/<product_id>", methods=["GET"])
-@authorization_required(jwt_manager, ["admin", "user"])
+@authorization_required(jwt_manager, ["admin"])
 def get_products(product_id):
     product = product_repository.select_all_products(product_id)
 
@@ -151,65 +161,35 @@ def get_products(product_id):
 
     return {"data": product}, 200
 
+@app.route("/products/<product_id>", methods=["DELETE"])
+@authorization_required(jwt_manager, ["admin"])
+def delete_products(product_id):
+    product = product_repository.delete_product(product_id)
+
+    if product is False:
+        return jsonify(error="product not found"), 404
+
+    return {"data": product}, 200
+
+
+
+
 #invoice
 
-@app.route("/invoices", methods=["POST"])
-@authorization_required(jwt_manager, ["admin", "user"])
-def post_invoice():
-    request_body = request.get_json()
-    if not isinstance(request_body, dict):
-        return {"error": "Invalid JSON body"}, 400
-        
-    required_fields = ["id_user"]
-    for field in required_fields:
-        if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
-            return {"error": f"{field} is required"}, 400
-    
-    result = invoice_repository.insert_invoice(request_body["id_user"])
-
-    if not result:
-        return {"error": "Unable to create invoice"}, 500
-    return {"data": request_body}, 201
-
-@app.route("/invoices/<invoices_id>", methods=["PATCH"])
-@authorization_required(jwt_manager, ["admin"])
-def patch_invoice(invoice_id):
-    invoices = invoice_repository.select_all_invoices()
-    request_body = request.get_json()
-    if not isinstance(request_body, dict):
-        return {"error": "Invalid JSON body"}, 400
-
-    for invoice in invoices:
-        if str(invoice["id"]) == str(invoice_id):
-            required_fields = ["id_user"]
-            for field in required_fields:
-                if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
-                    return {"error": f"{field} is required"}, 400
-
-            product_repository.update_product(invoice_id, request_body["id_user"])
-            return {"message": "invoice updated"}, 200
-    return {"error": "invoice not found"}, 404
-
-@app.route("/invoices/<invoices_id>", methods=["GET"])
+@app.route("/invoices", methods=["GET"])
 @authorization_required(jwt_manager , ["admin", "user"])
-def get_invoice(invoices_id):
-    invoice = invoice_repository.select_all_invoices(invoices_id)
+def get_invoice():
+
+    if g.role != "admin":
+        invoice = invoice_repository.select_all_invoices(g.id)
+    else:
+        invoice = invoice_repository.select_all_invoices()
 
     if invoice is False:
-        return jsonify(error="invoice not found"), 404
+        return jsonify(error="User does not have invoices associated"), 404
 
     return {"data": invoice}, 200
 
-@app.route("/get_invoice_by_user_id", methods=["GET"])
-@authorization_required(jwt_manager, ["admin", "user"])
-def get_invoice_by_user_id():
-
-    invoice = invoice_repository.get_invoice_by_userid(g.id)
-
-    if invoice is False:
-        return jsonify(error="No invoices found for this user"), 404
-
-    return jsonify(invoice), 200
 
 #products per invoice (PPI)
 
@@ -220,15 +200,15 @@ def post_ppi():
     if not isinstance(request_body, dict):
         return {"error": "Invalid JSON body"}, 400
         
-    required_fields = ["id_invoice","id_product","quantity"]
+    required_fields = ["id_product","quantity"]
     for field in required_fields:
         if field not in request_body or request_body[field] is None or str(request_body[field]).strip() == "":
             return {"error": f"{field} is required"}, 400
     
-    result = products_per_invoice_repository.insert_product_per_invoice(request_body["id_invoice"], request_body["id_product"], request_body["quantity"])
+    result = products_per_invoice_repository.insert_product_per_invoice(g.id, request_body["id_product"], request_body["quantity"])
 
     if not result:
-        return {"error": "Unable to process order"}, 500
+        return {"error": "Unable to process order"}, 409
     return {"data": request_body}, 201
 
 @app.route("/PPI/<PPI_id>", methods=["PATCH"])
@@ -250,13 +230,17 @@ def patch_ppi(PPI_id):
             return {"message": "invoice updated"}, 200
     return {"error": "invoice not found"}, 404
 
-@app.route("/PPI/<PPI_id>", methods=["GET"])
-@authorization_required(jwt_manager,["admin", "user"])
-def get_ppi(PPI_id):
-    invoice = products_per_invoice_repository.select_all_product_per_invoice(PPI_id)
+@app.route("/PPI", methods=["GET"])
+@authorization_required(jwt_manager,["admin" , "user"])
+def get_ppi():
+
+    if g.role != "admin":
+        invoice = products_per_invoice_repository.select_all_product_per_invoice(g.id)
+    else:
+        invoice = products_per_invoice_repository.select_all_product_per_invoice()
 
     if invoice is False:
-        return jsonify(error="invoice not found"), 404
+        return jsonify(error="User does not have invoices associated"), 404
 
     return {"data": invoice}, 200
 

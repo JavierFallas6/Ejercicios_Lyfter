@@ -1,0 +1,14 @@
+# Private RSA keys
+**/private.pem
+**/private_key.pem
+
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables
+.env

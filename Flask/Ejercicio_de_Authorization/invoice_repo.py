@@ -16,13 +16,6 @@ class Invoices:
             print("Error inserting a product into the database: ", error)
             return False      
 
-    def update_invoice(self, id, id_user):
-        stmt = (update(invoice_table).where(invoice_table.c.id == id).values(id_user = id_user))
-        with self.engine.connect() as conn:
-            result = conn.execute(stmt)
-            conn.commit()
-        return result.rowcount > 0
-
     def delete_invoice(self, id):
         stmt = (delete(invoice_table).where(invoice_table.c.id == id))
         with self.engine.connect() as conn:
@@ -38,7 +31,7 @@ class Invoices:
 
     def select_all_invoices(self, id = None):
         if id is not None:
-            stmt = (select(invoice_table).where(invoice_table.c.id == id))    
+            stmt = (select(invoice_table).where(invoice_table.c.user_id == id))    
         else:
             stmt = (select(invoice_table))
 
@@ -46,18 +39,8 @@ class Invoices:
             result = conn.execute(stmt)
             invoices = result.fetchall()
 
-            formatted_results = [self._format_output(invoice) for invoice in invoices]
-            return formatted_results    
-
-
-    def get_invoice_by_userid(self, user_id):
-        stmt = select(invoice_table).where(invoice_table.c.id_user == user_id)
-        with self.engine.connect() as conn:
-            result = conn.execute(stmt)
-            invoices = result.fetchall()
-
             if not invoices:
                 return False
-            
+
             formatted_results = [self._format_output(invoice) for invoice in invoices]
             return formatted_results    
